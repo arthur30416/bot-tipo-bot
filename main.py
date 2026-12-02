@@ -1,84 +1,121 @@
-import random  # <--- 1. Adicionado aqui para o comando roll funcionar
+import os
+import random
+from pathlib import Path
+
 import discord
 from discord.ext import commands
-import os
+
 
 intents = discord.Intents.default()
 intents.message_content = True
 
 bot = commands.Bot(command_prefix='$', intents=intents)
 
+pasta_do_bot = Path(__file__).resolve().parent
+extensoes_de_imagem = {'.png', '.jpg', '.jpeg', '.gif', '.webp'}
+
+
 @bot.event
 async def on_ready():
-    print(f'Estamos logados como {bot.user}')
+    print('Estamos logados como', bot.user)
+
 
 @bot.command()
 async def oi(ctx):
-    await ctx.send(f'Olá! eu sou um bot {bot.user}!')
+    await ctx.send('Olá! Eu sou o bot ' + str(bot.user) + '!')
+
 
 @bot.command()
-async def heh(ctx, count_heh = 5):
-    await ctx.send("he" * count_heh)
+async def heh(ctx, count_heh: int = 5):
+    if not 1 <= count_heh <= 1000:
+        await ctx.send('Escolha um número entre 1 e 1000.')
+        return
+
+    await ctx.send('he' * count_heh)
 
 
-@bot.group()
+@bot.group(invoke_without_command=True)
 async def legal(ctx):
-    """Says if a user is cool.
-
-    In reality this just checks if a subcommand is being invoked.
-    """
-    if ctx.invoked_subcommand is None:
-        await ctx.send(f'No, {ctx.subcommand_passed} is not cool')
+    await ctx.send('Use `$legal eu` ou `$legal friza`.')
 
 
 @legal.command(name='eu')
-async def _bot(ctx):
-    await ctx.send('Sim vc,e legal.')
+async def legal_eu(ctx):
+    await ctx.send('Sim, você é legal!')
+
 
 @legal.command(name='friza')
-async def _bot(ctx):
-    await ctx.send('nao friza,nao e legal.')
+async def legal_friza(ctx):
+    await ctx.send('Não, Friza não é legal.')
 
 
 @bot.command()
-async def repete(ctx, times: int, content='repeating...'):
-    """Repeats a message multiple times."""
+async def repete(ctx, times: int, *, content='repeating...'):
     for i in range(times):
         await ctx.send(content)
 
 
 @bot.command()
-async def roll(ctx, dice: str):
-    """Rola um dado no formato NdN (ex: 2d6)."""
+async def roll(ctx, dice: str = ''):
     try:
-        rolls, limit = map(int, dice.split('d'))
-    except Exception:
-        await ctx.send('O formato deve ser no padrão NdN! (Exemplo: 2d6)')
+        quantidade, lados = map(int, dice.lower().split('d'))
+    except ValueError:
+        await ctx.send('Use o formato NdN. Exemplo `$roll 2d6`.')
         return
 
-    result = ', '.join(str(random.randint(1, limit)) for r in range(rolls))
-    await ctx.send(result)
+    if not 1 <= quantidade <= 100 or not 1 <= lados <= 1000000:
+        await ctx.send('Use de 1 a 100 dados, com até 1.000.000 de lados cada.')
+        return
+
+    resultados = []
+    for i in range(quantidade):
+        resultados.append(str(random.randint(1, lados)))
+
+    await ctx.send(', '.join(resultados))
+
+
+async def enviar_imagem_aleatoria(ctx, nome_da_pasta):
+    pasta = pasta_do_bot / nome_da_pasta
+
+    if not pasta.is_dir():
+        await ctx.send('Não encontrei a pasta `' + nome_da_pasta + '`.')
+        return
+
+    imagens = []
+    for arquivo in pasta.iterdir():
+        if arquivo.is_file() and arquivo.suffix.lower() in extensoes_de_imagem:
+            imagens.append(arquivo)
+
+    if not imagens:
+        await ctx.send('A pasta `' + nome_da_pasta + '` está sem imagens.')
+        return
+
+    imagem = random.choice(imagens)
+
+    with imagem.open('rb') as arquivo:
+        await ctx.send(file=discord.File(arquivo, filename=imagem.name))
+
 
 @bot.command()
 async def meme(ctx):
-    with open('images/mem1.png', 'rb') as f:
-        #Vamos armazenar o arquivo convertido da biblioteca do Discord nesta variável!
-        picture = discord.File(f)
-    # Podemos então enviar esse arquivo como um parâmetro
-    await ctx.send(file=picture)
-    
-@bot.command()
-async def mem(ctx):
-    img_name = random.choice(os.listdir('images'))
-    with open(f'images/{img_name}', 'rb') as f:
-        picture = discord.File(f)
- 
-    await ctx.send(file=picture)
+    imagem = pasta_do_bot / 'images' / 'mem1.png'
+
+    if not imagem.is_file():
+        await ctx.send('Não encontrei o arquivo `images/mem1.png`.')
+        return
+
+    with imagem.open('rb') as arquivo:
+        await ctx.send(file=discord.File(arquivo, filename=imagem.name))
+
 
 @bot.command()
-async def emo(ctx):
-    with open('images/Screenshot 2026-11-25 165520.png', 'rb') as f:
-        #Vamos armazenar o arquivo convertido da biblioteca do Discord nesta variável!
-        picture = discord.File(f)
-    # Podemos então enviar esse arquivo como um parâmetro
-    await ctx.send(file=picture) 
+async def memes(ctx):
+    await enviar_imagem_aleatoria(ctx, 'images')
+
+
+@bot.command()
+async def animal(ctx):
+    await enviar_imagem_aleatoria(ctx, 'images(1)')
+
+
+bot.run
