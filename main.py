@@ -117,5 +117,15 @@ async def memes(ctx):
 async def animal(ctx):
     await enviar_imagem_aleatoria(ctx, 'images(1)')
 
+@bot.command()
+async def decomposicoes(ctx):
+    for nome in os.listdir('images(2)'):
+        if nome.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')):
+            with open('images(2)/' + nome, 'rb') as arquivo:
+                imagem = discord.File(arquivo)
+                await ctx.send(file=imagem)
+
 
 bot.run
+
+   
