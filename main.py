@@ -126,6 +126,10 @@ async def decomposicoes(ctx):
                 await ctx.send(file=imagem)
 
 
-bot.run
+@bot.command()
+async def rima(ctx):
+    await ctx.send('falo pra eu rima agora eu vou fala faco meu corre pra cabeca nao abaixa , faco rap com coracao e aqui eu ganhei com esta improvisacao')
+
+bot.run("")
 
    
